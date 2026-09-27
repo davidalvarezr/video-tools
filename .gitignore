@@ -1,0 +1,23 @@
+# Compiled binaries
+/vidtool
+/bin/
+*.exe
+
+# Go test / build artifacts
+*.test
+*.out
+coverage.*
+go.work
+go.work.sum
+
+# Editors
+.idea/
+.vscode/
+*.swp
+
+# Media fixtures and generated videos (kept local, never committed)
+testdata/*.mp4
+testdata/*.mkv
+testdata/*.mov
+testdata/*.webm
+testdata/out/
