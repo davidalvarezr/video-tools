@@ -19,6 +19,9 @@ import (
 // binaryPath is the vidtool binary built once for the whole suite.
 var binaryPath string
 
+// buildDir holds the binary; it is removed once all scenarios have run.
+var buildDir string
+
 // testdataDir holds the fixtures the user supplies locally; it is gitignored.
 func testdataDir() string {
 	abs, err := filepath.Abs(filepath.Join("..", "testdata"))
@@ -277,6 +280,7 @@ func InitializeTestSuite(sc *godog.TestSuiteContext) {
 		if err != nil {
 			panic(err)
 		}
+		buildDir = dir
 		binaryPath = filepath.Join(dir, "vidtool")
 
 		build := exec.Command("go", "build", "-o", binaryPath, "./cmd/vidtool")
@@ -285,6 +289,12 @@ func InitializeTestSuite(sc *godog.TestSuiteContext) {
 			// Leave the path empty so every scenario fails with this message.
 			binaryPath = ""
 			fmt.Printf("building ./cmd/vidtool failed: %v\n%s\n", err, out)
+		}
+	})
+
+	sc.AfterSuite(func() {
+		if buildDir != "" {
+			os.RemoveAll(buildDir)
 		}
 	})
 }
