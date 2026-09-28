@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/cucumber/godog"
@@ -32,6 +33,8 @@ type scenarioState struct {
 	workDir string
 	input   string
 	height  int
+	env     map[string]string
+	output  string
 	stdout  string
 	stderr  string
 	runErr  error
@@ -65,11 +68,17 @@ func setTheHeightTo(ctx context.Context, height int) error {
 	return nil
 }
 
+func setTheEnvironmentVariableTo(ctx context.Context, name, value string) error {
+	stateFrom(ctx).env[name] = value
+	return nil
+}
+
 func theUserRunsTheProgram(ctx context.Context) error {
 	st := stateFrom(ctx)
 
 	cmd := exec.Command(binaryPath, "--height", strconv.Itoa(st.height), st.input)
 	cmd.Dir = st.workDir
+	cmd.Env = programEnv(st.env)
 	stdout, stderr, err := runCapturing(cmd)
 	st.stdout, st.stderr, st.runErr = stdout, stderr, err
 	return nil
@@ -115,17 +124,81 @@ func theProgramShouldGenerateAVideoFile(ctx context.Context, name string) error 
 		return fmt.Errorf("%q was created but is empty", name)
 	}
 
-	codec, height, err := probeVideo(out)
+	_, height, err := probeVideo(out)
 	if err != nil {
 		return err
 	}
 	if height != st.height {
 		return fmt.Errorf("expected %q to be %d pixels high, got %d", name, st.height, height)
 	}
-	if codec != "hevc" {
-		return fmt.Errorf("expected %q to be encoded as hevc, got %q", name, codec)
+	st.output = out
+	return nil
+}
+
+func theOutputVideoShouldUseTheSameCodecAsTheSource(ctx context.Context) error {
+	st := stateFrom(ctx)
+
+	srcCodec, _, err := probeVideo(st.input)
+	if err != nil {
+		return err
+	}
+	outCodec, _, err := probeVideo(st.output)
+	if err != nil {
+		return err
+	}
+	if outCodec != srcCodec {
+		return fmt.Errorf("expected the output to keep the source codec %q, got %q", srcCodec, outCodec)
 	}
 	return nil
+}
+
+func theOutputVideoShouldBeEncodedWithACRFOf(ctx context.Context, want float64) error {
+	st := stateFrom(ctx)
+
+	got, found, err := readCRF(st.output)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return fmt.Errorf("no CRF found in the encoder settings of %s", filepath.Base(st.output))
+	}
+	if got != want {
+		return fmt.Errorf("expected the output to be encoded with a CRF of %g, got %g", want, got)
+	}
+	return nil
+}
+
+var crfPattern = regexp.MustCompile(`crf=(\d+(?:\.\d+)?)`)
+
+// readCRF finds the CRF that x264/x265 record in their encoder settings,
+// which they embed in the bitstream as plain text.
+func readCRF(path string) (crf float64, found bool, err error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return 0, false, err
+	}
+	m := crfPattern.FindSubmatch(data)
+	if m == nil {
+		return 0, false, nil
+	}
+	crf, err = strconv.ParseFloat(string(m[1]), 64)
+	return crf, err == nil, err
+}
+
+// programEnv is the test's environment without the VIDTOOL_ variables, so a
+// developer's own settings don't leak into the scenarios, plus the ones the
+// scenario set.
+func programEnv(set map[string]string) []string {
+	var env []string
+	for _, kv := range os.Environ() {
+		if !strings.HasPrefix(kv, "VIDTOOL_") {
+			env = append(env, kv)
+		}
+	}
+	for k, v := range set {
+		env = append(env, k+"="+v)
+	}
+	return env
 }
 
 // probeVideo reports the codec and height of the first video stream.
@@ -225,7 +298,7 @@ func InitializeScenario(sc *godog.ScenarioContext) {
 		if err != nil {
 			return ctx, err
 		}
-		return context.WithValue(ctx, stateKey{}, &scenarioState{workDir: dir}), nil
+		return context.WithValue(ctx, stateKey{}, &scenarioState{workDir: dir, env: map[string]string{}}), nil
 	})
 
 	sc.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
@@ -237,9 +310,12 @@ func InitializeScenario(sc *godog.ScenarioContext) {
 
 	sc.Given(`^the user chose a video "([^"]*)"$`, theUserChoseAVideo)
 	sc.Given(`^set the height to (\d+)$`, setTheHeightTo)
+	sc.Given(`^set the environment variable "([^"]*)" to "([^"]*)"$`, setTheEnvironmentVariableTo)
 	sc.When(`^the user runs the program$`, theUserRunsTheProgram)
 	sc.Then(`^the program should show the percentage of the task$`, theProgramShouldShowThePercentageOfTheTask)
 	sc.Then(`^the program should generate a video file "([^"]*)"$`, theProgramShouldGenerateAVideoFile)
+	sc.Then(`^the output video should use the same codec as the source$`, theOutputVideoShouldUseTheSameCodecAsTheSource)
+	sc.Then(`^the output video should be encoded with a CRF of (\d+(?:\.\d+)?)$`, theOutputVideoShouldBeEncodedWithACRFOf)
 }
 
 func TestFeatures(t *testing.T) {

@@ -35,4 +35,6 @@ Written in Go, using BDD (behavior driven development).
 
 | Scenario | Feature | Status |
 | --- | --- | --- |
-| The user wants to downscale a video with the CLI | 1 | in progress |
+| The user wants to downscale a video with the CLI | 1 | done |
+| The downscaled video keeps the quality of the source | 1 | done |
+| The user chooses the suffix of the generated file | 1 | done |
