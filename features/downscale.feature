@@ -27,3 +27,11 @@ Feature: Video downscaling
         And set the environment variable "VIDTOOL_SUFFIX" to "_gen"
         When the user runs the program
         Then the program should generate a video file "Sample_3_seconds_1080_720_gen.mp4"
+
+    Scenario: The downscaled video keeps the subtitles of the source
+        Given the user chose a video "Sample_3_seconds_1080.mp4"
+        And the video has a subtitle track
+        And set the height to 720
+        When the user runs the program
+        Then the program should generate a video file "Sample_3_seconds_1080_720.mp4"
+        And the output video should keep the subtitle tracks of the source
