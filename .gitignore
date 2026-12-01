@@ -21,3 +21,6 @@ testdata/*.mkv
 testdata/*.mov
 testdata/*.webm
 testdata/out/
+
+# Not part of this project
+/tools/
