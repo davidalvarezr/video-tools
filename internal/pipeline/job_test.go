@@ -200,3 +200,37 @@ func TestSampleArgs(t *testing.T) {
 		t.Errorf("SampleArgs =\n%s, want\n%s", got, want)
 	}
 }
+
+func TestSuggest(t *testing.T) {
+	tests := []struct {
+		width, height int
+		codec         string
+		kind          string
+		reason        string
+	}{
+		{3840, 2160, "hevc", "4K", ""},
+		{3840, 1600, "hevc", "4K", ""},
+		{4096, 1716, "av1", "4K", ""},
+		{1920, 1080, "h264", "1080p", ""},
+		{1920, 800, "mpeg4", "1080p", ""}, // a wide 1080p film
+		{1920, 1080, "hevc", "", "already efficient"},
+		{1920, 1080, "av1", "", "already efficient"},
+		{1280, 720, "h264", "", "below 1080p"},
+	}
+	for _, tt := range tests {
+		opts, kind, ok, reason := Suggest(ffmpeg.Info{Width: tt.width, Height: tt.height, Codec: tt.codec})
+		if kind != tt.kind || ok != (tt.kind != "") || !strings.Contains(reason, tt.reason) {
+			t.Errorf("Suggest(%dx%d %s) = %q, %v, %q; want %q, reason %q", tt.width, tt.height, tt.codec, kind, ok, reason, tt.kind, tt.reason)
+		}
+		switch kind {
+		case "4K":
+			if opts != (Options{Height: 1080, MaxWidth: 1920, Compress: "gpu", CQ: CandidateCQ}) {
+				t.Errorf("4K options = %+v", opts)
+			}
+		case "1080p":
+			if opts != (Options{Compress: "gpu", CQ: CandidateCQ}) {
+				t.Errorf("1080p options = %+v", opts)
+			}
+		}
+	}
+}

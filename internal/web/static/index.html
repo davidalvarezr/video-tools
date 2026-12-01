@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>vidtool</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>vidtool</h1>
+    <p>Downscale and compress videos with ffmpeg</p>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="videos-title">
+      <h2 id="videos-title">Videos</h2>
+      <nav class="path" aria-label="Current folder">
+        <button type="button" id="up" title="Parent folder" aria-label="Parent folder">⬆</button>
+        <span id="crumbs"></span>
+      </nav>
+      <div class="search">
+        <input type="search" id="search" placeholder="Search this folder and its subfolders" aria-label="Search this folder and its subfolders" autocomplete="off">
+        <button type="button" id="worth-toggle" aria-expanded="false" title="Find the videos of this folder and its subfolders that get smaller in 1080p H.265">💡 Worth compressing</button>
+        <button type="button" id="audio-toggle" aria-expanded="false" title="Find the videos of this folder and its subfolders with audio tracks to remove, even the ones already compressed">🔈 Worth removing audio</button>
+      </div>
+      <p id="search-status" class="muted" hidden></p>
+      <p id="browse-error" class="error" hidden></p>
+      <ul id="entries" class="entries"></ul>
+
+      <div id="worth" class="worth" hidden>
+        <div class="worth-head">
+          <h3 id="worth-title">Videos worth compressing</h3>
+          <div class="controls">
+            <button type="button" id="worth-play">▶ Analyse</button>
+            <button type="button" id="worth-stop" disabled>⏹ Stop</button>
+            <button type="button" id="worth-close" title="Back to the folder" aria-label="Close">✕</button>
+          </div>
+        </div>
+        <p class="muted worth-rule" data-view="compress">4K → fit 1920×1080, H.265 on the GPU at cq 20 · 1080p in older codecs → H.265 on the GPU at cq 20.
+          A video is listed when a sample encode says it gets smaller. Results are remembered.</p>
+        <p class="muted worth-rule" data-view="audio" hidden>Keeps each language's DTS track (DTS-HD reduced to its core), or its best track without DTS,
+          and copies the video as it is: about a minute per film, no quality lost. Videos already compressed are listed too.
+          The same ▶ Analyse finds both lists; results are remembered.</p>
+        <label class="worth-filter" data-view="audio" hidden>Keep
+          <select id="worth-audio">
+            <option value="main">the main languages: French, English, and Japanese when there is one</option>
+            <option value="fr-en-dts">French and English only</option>
+          </select>
+        </label>
+        <label class="worth-filter"><input type="checkbox" id="worth-big"> Only the videos that save at least 30%</label>
+        <p id="worth-status" class="worth-status"></p>
+        <div class="bar" id="worth-bar-wrap" hidden><div id="worth-bar"></div></div>
+        <ul id="worth-list" class="entries"></ul>
+        <label class="worth-filter"><input type="checkbox" id="worth-replace" checked> Replace the original if the new file is smaller</label>
+        <p id="worth-replace-warning" class="danger">⚠ The originals will be deleted: each new file takes its original's name. Untick to keep both files.</p>
+        <div class="worth-foot">
+          <label><input type="checkbox" id="worth-all"> All</label>
+          <button type="button" id="worth-add" disabled>Add to the queue with suggested settings</button>
+          <button type="button" id="worth-select" disabled title="Put the ticked videos in Selected, to queue them with your own Settings">Select them, to use my Settings</button>
+        </div>
+        <small class="muted">Shift-click ticks a range. Uses the Output choices from Settings<span data-view="compress"> (audio, and the suffix when the original is kept)</span><span data-view="audio" hidden> (the suffix when the original is kept)</span>.</small>
+      </div>
+
+      <h3>Selected <span id="selected-count" class="count">0</span></h3>
+      <p id="selected-empty" class="muted">Tick videos above; you can pick them from several folders.</p>
+      <ul id="selected" class="selected"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="settings-title">
+      <h2 id="settings-title">Settings</h2>
+      <form id="settings">
+        <fieldset class="modes">
+          <legend>What to do</legend>
+          <label><input type="radio" name="mode" value="downscale" checked> Downscale <small>keeps the codec and quality</small></label>
+          <label><input type="radio" name="mode" value="gpu"> Compress to H.265 on the GPU</label>
+          <label><input type="radio" name="mode" value="both"> Both, in one pass</label>
+          <label><input type="radio" name="mode" value="audio"> Only remove audio tracks <small>copies the video as it is</small></label>
+        </fieldset>
+
+        <div class="fields">
+          <label id="height-field">Height
+            <select name="height">
+              <option value="2160">2160p (4K)</option>
+              <option value="1440">1440p</option>
+              <option value="fit1080">1080p, fit in 1920×1080 (keeps wide films wide)</option>
+              <option value="1080">1080p</option>
+              <option value="720" selected>720p</option>
+              <option value="576">576p</option>
+              <option value="480">480p</option>
+              <option value="360">360p</option>
+            </select>
+          </label>
+          <label id="cq-field" hidden>Constant quality
+            <input type="number" name="cq" min="1" max="51" placeholder="ffmpeg default">
+            <small>lower is better and bigger; 20 for high quality, 24–28 is common</small>
+          </label>
+        </div>
+
+        <fieldset class="options">
+          <legend>Output</legend>
+          <div class="suffix">
+            <label><input type="checkbox" name="useSuffix"> Add a suffix</label>
+            <input type="text" name="suffix" value="_gen" disabled aria-label="Suffix">
+          </div>
+          <label>Audio
+            <select name="audio">
+              <option value="" id="audio-all">Keep every track</option>
+              <option value="main">Main languages: French, English, and Japanese when there is one</option>
+              <option value="fr-en-dts">French and English only</option>
+            </select>
+          </label>
+          <small class="muted">Each language kept keeps its DTS track, DTS-HD reduced to its DTS core, or its best track without DTS; a film with none of them keeps all its audio. Japanese is for anime.</small>
+          <label><input type="checkbox" name="replace"> Replace the original if the new file is smaller</label>
+          <small id="replace-note" class="danger" hidden>⚠ The original is deleted: the new file takes its name, and the suffix is ignored.</small>
+        </fieldset>
+
+        <button type="submit" id="add" disabled>Add to queue</button>
+      </form>
+    </section>
+
+    <section class="card wide" aria-labelledby="queue-title">
+      <div class="queue-head">
+        <h2 id="queue-title">Queue</h2>
+        <div class="controls">
+          <button type="button" id="play-pause" title="Freeze the current video and hold the queue">⏸ Pause</button>
+          <button type="button" id="stop" title="Cancel the current video and the waiting ones" disabled>⏹ Stop</button>
+        </div>
+      </div>
+      <div id="current" class="current">
+        <div class="current-head">
+          <span id="current-name" class="muted">Nothing running</span>
+          <span id="current-percent"></span>
+        </div>
+        <div class="bar" role="progressbar" aria-label="Current video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="current-bar"></div>
+        </div>
+      </div>
+      <p id="queue-empty" class="muted">The queue is empty.</p>
+      <ol id="queue" class="queue"></ol>
+    </section>
+
+    <section class="card wide" aria-labelledby="history-title">
+      <div class="queue-head">
+        <h2 id="history-title">History <span id="history-count" class="count">0</span></h2>
+      </div>
+      <p class="muted history-rule">The videos encoded so far, kept across restarts. They are recognised by their content,
+        so the analysis does not propose them again even if they are renamed or moved. Forget one to let it be proposed again.</p>
+      <p id="history-empty" class="muted">Nothing encoded yet.</p>
+      <ol id="history" class="queue history"></ol>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

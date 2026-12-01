@@ -51,6 +51,22 @@ Feature: Keep only the French and English DTS audio
             | jpn      | ac3   | 6        |
             | kor      | ac3   | 2        |
 
+    Scenario: The web app keeps only the French and English DTS tracks
+        Given the user has a video "film.mkv" made from "Sample_3_seconds_1080.mp4" with the audio tracks:
+            | language | codec | channels |
+            | eng      | dts   | 6        |
+            | ger      | dts   | 6        |
+            | fre      | dts   | 6        |
+        And set the height to 720
+        And chose to keep only the French and English DTS audio
+        And the web app serves the work folder
+        When the user adds the video to the queue in the web app
+        Then the queue should show the video as done
+        And the output video should have the audio tracks:
+            | language | codec | channels |
+            | eng      | dts   | 6        |
+            | fre      | dts   | 6        |
+
     Scenario: The main languages keep the Japanese audio of an anime
         Given the user has a video "anime.mkv" made from "Sample_3_seconds_1080.mp4" with the audio tracks:
             | language | codec | channels |

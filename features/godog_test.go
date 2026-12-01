@@ -20,6 +20,9 @@ import (
 // binaryPath is the vidtool binary built once for the whole suite.
 var binaryPath string
 
+// webBinaryPath is the vidtool-web binary, built in the same folder.
+var webBinaryPath string
+
 // buildDir holds the binaries; it is removed once all scenarios have run.
 var buildDir string
 
@@ -48,6 +51,7 @@ type scenarioState struct {
 	compress string
 	cq       int
 	audio    string
+	web      webState
 }
 
 type stateKey struct{}
@@ -536,6 +540,7 @@ func InitializeTestSuite(sc *godog.TestSuiteContext) {
 		}
 		buildDir = dir
 		binaryPath = buildBinary(dir, "vidtool")
+		webBinaryPath = buildBinary(dir, "vidtool-web")
 	})
 
 	sc.AfterSuite(func() {
@@ -559,6 +564,7 @@ func InitializeScenario(sc *godog.ScenarioContext) {
 
 	sc.After(func(ctx context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
 		if st, ok := ctx.Value(stateKey{}).(*scenarioState); ok {
+			st.web.stop()
 			os.RemoveAll(st.workDir)
 		}
 		return ctx, nil
@@ -584,8 +590,11 @@ func InitializeScenario(sc *godog.ScenarioContext) {
 	sc.Then(`^the program should say that the video is not resized$`, theProgramShouldSayThatTheVideoIsNotResized)
 	sc.Then(`^the program should advise a --cq higher than (\d+)$`, theProgramShouldAdviseACQHigherThan)
 	sc.Then(`^the output video should be encoded with a CRF of (\d+(?:\.\d+)?)$`, theOutputVideoShouldBeEncodedWithACRFOf)
+	initializeWebSteps(sc)
+	initializeCandidateSteps(sc)
 	initializeAudioSteps(sc)
 	initializeRemoveAudioSteps(sc)
+	initializeHistorySteps(sc)
 }
 
 func TestFeatures(t *testing.T) {
