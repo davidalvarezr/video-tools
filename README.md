@@ -339,3 +339,7 @@ A scenario whose video is missing is skipped, and so are the GPU scenarios on a 
 | `internal/ffmpeg/` | Runs ffmpeg and ffprobe |
 | `features/` | Gherkin scenarios and their step definitions |
 | `testdata/` | Local test videos (gitignored) |
+
+## License
+
+[MIT](LICENSE)
