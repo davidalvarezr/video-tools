@@ -38,7 +38,7 @@ On macOS, with [Homebrew](https://brew.sh): `brew install go git ffmpeg`. Recent
 ## 2. Get the code
 
 ```sh
-git clone https://github.com/<account>/video-tools.git
+git clone https://github.com/davidalvarezr/video-tools.git
 cd video-tools
 ```
 
