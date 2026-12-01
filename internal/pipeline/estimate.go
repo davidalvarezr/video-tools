@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"video-tools/internal/ffmpeg"
+	"github.com/davidalvarezr/video-tools/internal/ffmpeg"
 )
 
 // CandidateCQ is the NVENC constant quality proposed to compress videos: it

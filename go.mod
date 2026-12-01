@@ -1,4 +1,4 @@
-module video-tools
+module github.com/davidalvarezr/video-tools
 
 go 1.26.8
 

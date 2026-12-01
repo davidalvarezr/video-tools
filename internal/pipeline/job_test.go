@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"video-tools/internal/ffmpeg"
+	"github.com/davidalvarezr/video-tools/internal/ffmpeg"
 )
 
 func TestOutputPath(t *testing.T) {

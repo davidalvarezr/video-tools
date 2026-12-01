@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"video-tools/internal/ffmpeg"
+	"github.com/davidalvarezr/video-tools/internal/ffmpeg"
 )
 
 // MaxCQ is the highest NVENC constant quality (the lowest quality).

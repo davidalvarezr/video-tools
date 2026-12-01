@@ -119,19 +119,26 @@ ffmpeg -hide_banner -encoders | grep -E 'libx264|libx265|hevc_nvenc'
 
 ## Install
 
-Run it straight from the repository, without installing:
+Install both tools without cloning the repository:
+
+```sh
+go install github.com/davidalvarezr/video-tools/cmd/vidtool@latest
+go install github.com/davidalvarezr/video-tools/cmd/vidtool-web@latest
+```
+
+Or, from a clone, run it straight from the repository, without installing:
 
 ```sh
 go run ./cmd/vidtool --height 720 video.mp4
 ```
 
-Or install it, so `vidtool` works from any folder:
+Or install it from the clone, so `vidtool` works from any folder:
 
 ```sh
 go install ./cmd/vidtool
 ```
 
-This puts the binary in `$(go env GOPATH)/bin` (usually `~/go/bin`). If `vidtool` isn't found afterwards, add that folder to your `PATH`, for example in `~/.bashrc`:
+Either way, `go install` puts the binary in `$(go env GOPATH)/bin` (usually `~/go/bin`). If `vidtool` isn't found afterwards, add that folder to your `PATH`, for example in `~/.bashrc`:
 
 ```sh
 export PATH="$PATH:$(go env GOPATH)/bin"

@@ -89,6 +89,12 @@ vidtool-web --dir ~/Videos
 
 The page is built into the binary, so the binary alone is enough.
 
+You can also skip the clone and install it straight from GitHub:
+
+```sh
+go install github.com/davidalvarezr/video-tools/cmd/vidtool-web@latest
+```
+
 ## 4. Use it
 
 1. **Pick videos.** Browse the folders, or type in the search box. Tick the videos you want; you can tick some in one folder, open another and tick more.

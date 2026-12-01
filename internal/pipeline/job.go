@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"video-tools/internal/ffmpeg"
+	"github.com/davidalvarezr/video-tools/internal/ffmpeg"
 )
 
 // Quality is the quality setting a job encodes with.

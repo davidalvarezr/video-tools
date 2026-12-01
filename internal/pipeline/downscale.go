@@ -6,7 +6,7 @@ import (
 	"math"
 	"strconv"
 
-	"video-tools/internal/ffmpeg"
+	"github.com/davidalvarezr/video-tools/internal/ffmpeg"
 )
 
 // encoder is how a source codec is re-encoded when the user keeps it.

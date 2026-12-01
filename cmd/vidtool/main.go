@@ -9,7 +9,7 @@ import (
 	"os"
 	"os/signal"
 
-	"video-tools/internal/pipeline"
+	"github.com/davidalvarezr/video-tools/internal/pipeline"
 )
 
 func main() {

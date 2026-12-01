@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"video-tools/internal/ffmpeg"
+	"github.com/davidalvarezr/video-tools/internal/ffmpeg"
 )
 
 // The audio choices keep, for each of their languages, the track a home

@@ -12,7 +12,7 @@ import (
 	"os/signal"
 	"path/filepath"
 
-	"video-tools/internal/web"
+	"github.com/davidalvarezr/video-tools/internal/web"
 )
 
 func main() {

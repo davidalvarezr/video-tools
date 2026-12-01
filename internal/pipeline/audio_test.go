@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"video-tools/internal/ffmpeg"
+	"github.com/davidalvarezr/video-tools/internal/ffmpeg"
 )
 
 func tracks(specs ...string) []ffmpeg.Audio {

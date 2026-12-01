@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	"video-tools/internal/ffmpeg"
-	"video-tools/internal/pipeline"
+	"github.com/davidalvarezr/video-tools/internal/ffmpeg"
+	"github.com/davidalvarezr/video-tools/internal/pipeline"
 )
 
 // Request asks for the same encode of several videos.

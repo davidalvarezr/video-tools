@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"video-tools/internal/pipeline"
+	"github.com/davidalvarezr/video-tools/internal/pipeline"
 )
 
 // fakeAnalyzer serves a folder of three videos with an analysis that waits

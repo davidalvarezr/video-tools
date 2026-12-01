@@ -12,8 +12,8 @@ import (
 	"slices"
 	"sync"
 
-	"video-tools/internal/ffmpeg"
-	"video-tools/internal/pipeline"
+	"github.com/davidalvarezr/video-tools/internal/ffmpeg"
+	"github.com/davidalvarezr/video-tools/internal/pipeline"
 )
 
 // analysisVersion changes whenever the rules or settings behind a result
