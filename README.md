@@ -19,6 +19,92 @@ A command-line tool (`vidtool`) and a local web app (`vidtool-web`) that downsca
   - Or only removes those audio tracks, copying the video as it is: for videos already compressed.
 - Never overwrites an existing file.
 
+## How it works
+
+```mermaid
+flowchart TB
+    subgraph USER["👤 User"]
+        direction LR
+        BROWSER["🌐 Browser<br/><small>index.html · app.js</small>"]
+        TERM["⌨️ Terminal"]
+    end
+
+    subgraph APP["⚙️ video-tools · Go"]
+        direction TB
+        subgraph WEB["vidtool-web · internal/web"]
+            direction TB
+            API["HTTP server<br/><small>JSON API · Server-Sent Events</small>"]
+            QUEUE["Queue<br/><small>one video at a time<br/>pause · resume · stop</small>"]
+            ANALYZER["Analyzer<br/><small>worth compressing?<br/>worth removing audio?</small>"]
+            HISTORY["History<br/><small>content fingerprints</small>"]
+        end
+        CLI["vidtool CLI<br/><small>cmd/vidtool</small>"]
+        PIPELINE["Pipeline · internal/pipeline<br/><small>encoder, quality, size,<br/>audio tracks, HDR</small>"]
+        RUNNER["ffmpeg runner · internal/ffmpeg<br/><small>progress · SIGSTOP / SIGCONT</small>"]
+    end
+
+    subgraph MEDIA["🎞️ Media engine"]
+        direction LR
+        FFPROBE["ffprobe<br/><small>streams, codecs, HDR, languages</small>"]
+        FFMPEG["ffmpeg<br/><small>decode · scale · encode · mux</small>"]
+    end
+
+    subgraph HW["🖥️ Hardware"]
+        direction LR
+        CPU["CPU<br/><small>decoding · scaling<br/>libx264 / libx265</small>"]
+        GPU["NVIDIA GPU<br/><small>NVENC · hevc_nvenc</small>"]
+        DISK[("Storage · local disk or NAS<br/><small>source and new videos</small>")]
+        STATE[("~/.cache/vidtool<br/><small>analysis.json · history.json</small>")]
+    end
+
+    BROWSER -->|"HTTP · JSON<br/>browse, search, queue"| API
+    API -.->|"live state<br/>(Server-Sent Events)"| BROWSER
+    TERM --> CLI
+
+    API --> QUEUE
+    API --> ANALYZER
+    QUEUE --> HISTORY
+    ANALYZER -->|"skips videos<br/>already done"| HISTORY
+    QUEUE --> PIPELINE
+    ANALYZER -->|"5-second samples"| PIPELINE
+    CLI --> PIPELINE
+    PIPELINE --> RUNNER
+
+    RUNNER --> FFPROBE
+    RUNNER --> FFMPEG
+    FFMPEG -.->|"progress"| RUNNER
+
+    FFPROBE -->|"reads"| DISK
+    FFMPEG <-->|"reads source<br/>writes result"| DISK
+    FFMPEG --> CPU
+    FFMPEG -->|"H.265 encode"| GPU
+    HISTORY --- STATE
+    ANALYZER --- STATE
+
+    classDef user fill:#e8f0fe,stroke:#1a73e8,color:#0b3d91
+    classDef app fill:#e6f4ea,stroke:#188038,color:#0d4d24
+    classDef media fill:#fef7e0,stroke:#e37400,color:#7a3e00
+    classDef hw fill:#f1f3f4,stroke:#5f6368,color:#202124
+    class BROWSER,TERM user
+    class API,QUEUE,ANALYZER,HISTORY,CLI,PIPELINE,RUNNER app
+    class FFPROBE,FFMPEG media
+    class CPU,GPU,DISK,STATE hw
+    style USER fill:#f8fbff,stroke:#1a73e8,stroke-width:2px,color:#0b3d91
+    style APP fill:#f6fbf7,stroke:#188038,stroke-width:2px,color:#0d4d24
+    style WEB fill:#ffffff,stroke:#188038,stroke-dasharray:4 3,color:#0d4d24
+    style MEDIA fill:#fffcf2,stroke:#e37400,stroke-width:2px,color:#7a3e00
+    style HW fill:#f8f9fa,stroke:#5f6368,stroke-width:2px,color:#202124
+    linkStyle default stroke:#6e7781,stroke-width:1.5px
+```
+
+1. **You choose the videos and settings,** in the browser or in the terminal. Everything runs on your own machine: the browser only sends file paths, and videos are never uploaded.
+2. **The pipeline reads the video with ffprobe** (codec, resolution, HDR, audio languages) and builds the ffmpeg command: which encoder, which quality, which size, which audio tracks to keep.
+3. **ffmpeg does the heavy work.** The CPU decodes and scales the video. The NVIDIA GPU encodes it to H.265 with NVENC, or the CPU does with libx264/libx265 when only downscaling. Audio and subtitles are copied without re-encoding.
+4. **The progress flows back** from ffmpeg to the terminal, or to every open page through Server-Sent Events. Pausing freezes the ffmpeg process with `SIGSTOP`, and resuming continues from the same frame.
+5. **The result is written next to the source,** or replaces it when it's smaller. The web app records it in the history, so it's never proposed again, even after a rename or a move.
+
+[RUNNING.md](RUNNING.md) details each part.
+
 ## Requirements
 
 - Go 1.26 or newer
