@@ -4,6 +4,10 @@ A command-line tool (`vidtool`) and a local web app (`vidtool-web`) that downsca
 
 **Status:** early development. Downscaling and GPU compression work, separately or in one pass; CPU compression and upscaling are planned (see [ROADMAP.md](ROADMAP.md)).
 
+![The vidtool-web page: videos worth compressing with their expected savings, the settings, a queue paused at 35%, and the history of encoded videos](docs/web-app.png)
+
+<sub>The web app on a demo library: suggested videos with their expected savings, a paused queue and the history.</sub>
+
 ## Features
 
 - Downscale a video to a given height; the width follows the aspect ratio.
@@ -346,6 +350,7 @@ A scenario whose video is missing is skipped, and so are the GPU scenarios on a 
 | `internal/ffmpeg/` | Runs ffmpeg and ffprobe |
 | `features/` | Gherkin scenarios and their step definitions |
 | `testdata/` | Local test videos (gitignored) |
+| `docs/` | Images for the README |
 
 ## License
 
