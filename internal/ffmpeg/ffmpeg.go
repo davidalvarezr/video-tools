@@ -34,9 +34,22 @@ type Info struct {
 	ColorSpace     string
 	// Audio are the audio tracks, in order.
 	Audio []Audio
+	// Subtitles are the subtitle tracks, in order.
+	Subtitles []Subtitle
 	// SubtitleBitRate is the bitrate of the subtitle tracks together, in
 	// bits per second; tracks that don't tell count as 0.
 	SubtitleBitRate int64
+}
+
+// Subtitle is a subtitle track.
+type Subtitle struct {
+	// Index is the track's position among the subtitle tracks, as in
+	// -map 0:s:N.
+	Index int
+	// Codec is as ffprobe names it, e.g. "mov_text" or "hdmv_pgs_subtitle";
+	// Language is the track's tag, e.g. "eng", or empty.
+	Codec    string
+	Language string
 }
 
 // Audio is an audio track.
@@ -85,8 +98,8 @@ func (s probeStream) bitRate() int64 {
 	return 0
 }
 
-// Probe reads the first video stream of path, its audio tracks and the
-// bitrate of its subtitles, with ffprobe.
+// Probe reads the first video stream of path, its audio tracks and its
+// subtitle tracks, with ffprobe.
 func Probe(ctx context.Context, path string) (Info, error) {
 	out, err := exec.CommandContext(ctx, "ffprobe", "-v", "error",
 		"-show_entries", "stream=codec_type,codec_name,profile,channels,width,height,bit_rate,pix_fmt,color_transfer,color_primaries,color_space:"+
@@ -112,7 +125,8 @@ func parseProbe(out []byte, path string) (Info, error) {
 
 	var video *probeStream
 	var audio []Audio
-	var subtitles int64
+	var subtitles []Subtitle
+	var subtitleBitRate int64
 	for i, s := range probe.Streams {
 		switch s.CodecType {
 		case "video":
@@ -125,7 +139,10 @@ func parseProbe(out []byte, path string) (Info, error) {
 				Language: s.Tags["language"], Channels: s.Channels, BitRate: s.bitRate(),
 			})
 		case "subtitle":
-			subtitles += s.bitRate()
+			subtitles = append(subtitles, Subtitle{
+				Index: len(subtitles), Codec: s.CodecName, Language: s.Tags["language"],
+			})
+			subtitleBitRate += s.bitRate()
 		}
 	}
 	if video == nil {
@@ -153,7 +170,8 @@ func parseProbe(out []byte, path string) (Info, error) {
 		ColorPrimaries:  unknownAsEmpty(video.ColorPrimaries),
 		ColorSpace:      unknownAsEmpty(video.ColorSpace),
 		Audio:           audio,
-		SubtitleBitRate: subtitles,
+		Subtitles:       subtitles,
+		SubtitleBitRate: subtitleBitRate,
 	}, nil
 }
 

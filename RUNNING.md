@@ -160,7 +160,7 @@ Before doing anything, the app runs `ffprobe` on the video (`internal/ffmpeg`), 
 - **Downscale:** the new width follows the aspect ratio. The video is re-encoded with its own codec, at the quality it was made with when x264/x265 recorded it in the file, so it doesn't look worse than before.
 - **Compress on the GPU:** `hevc_nvenc` encodes to H.265, either with ffmpeg's defaults or at the constant quality (`cq`) you chose.
 - **Audio:** for each language kept (French and English, plus Japanese with *Main languages*), the best track is picked; a DTS-HD track is cut down to its DTS core without re-encoding.
-- **Always:** HDR10 and HLG stay HDR (10-bit, with their color tags), subtitles and kept audio are copied as they are, and an existing file is never overwritten.
+- **Always:** HDR10 and HLG stay HDR (10-bit, with their color tags), subtitles and kept audio are copied as they are, and an existing file is never overwritten. The new file keeps the original's extension, except an MP4 whose subtitles ffmpeg can't write in MP4 (Blu-ray PGS subtitles): it becomes an MKV, and the queue says why.
 
 ### The queue
 
@@ -169,7 +169,7 @@ Before doing anything, the app runs `ffprobe` on the video (`internal/ffmpeg`), 
 - **Progress:** ffmpeg reports how far it has got (`-progress`); dividing by the video's duration gives the percentage.
 - **Pause:** the ffmpeg process is frozen with the `SIGSTOP` signal and woken with `SIGCONT`. It picks up at the exact frame where it stopped, without starting over.
 - **Stop:** ffmpeg is killed, the partial file is deleted, and the waiting videos are dropped. Originals are never touched.
-- **Replace the original:** once the new file is ready, its size is compared with the original's. If it's smaller, it takes the original's place; if not, it's deleted and the original stays (⚠).
+- **Replace the original:** once the new file is ready, its size is compared with the original's. If it's smaller, it takes the original's place (an MKV made from an MP4 takes its name with `.mkv`, and the MP4 is removed); if not, it's deleted and the original stays (⚠).
 
 ### Finding videos worth compressing
 

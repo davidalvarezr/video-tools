@@ -138,11 +138,11 @@ func AudioJob(input string, info ffmpeg.Info, opts Options) (Job, error) {
 	if !changesAudio(kept, info.Audio) {
 		return Job{}, fmt.Errorf("%s: %w", input, ErrNoAudioToRemove)
 	}
-	output, err := newOutput(input, "audio", opts.Suffix)
+	output, newContainer, err := newOutput(input, info, "audio", opts.Suffix)
 	if err != nil {
 		return Job{}, err
 	}
-	return Job{Input: input, Output: output, Source: info, Encoder: "copy", Audio: kept}, nil
+	return Job{Input: input, Output: output, Source: info, Encoder: "copy", Audio: kept, NewContainer: newContainer}, nil
 }
 
 // changesAudio reports whether keeping kept out of tracks drops a track or

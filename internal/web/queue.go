@@ -358,7 +358,7 @@ func (q *Queue) run(ctx context.Context, it *Item) {
 			return
 		}
 		if replaced {
-			output = it.Path
+			output = job.ReplacedPath()
 			message = fmt.Sprintf("replaced the original (%s -> %s)", megabytes(src), megabytes(out))
 		} else {
 			status, output = statusKept, ""
@@ -367,6 +367,9 @@ func (q *Queue) run(ctx context.Context, it *Item) {
 		}
 	}
 
+	if job.NewContainer != "" {
+		message = strings.TrimSuffix(job.NewContainer+"; "+message, "; ")
+	}
 	if job.NotResized != "" {
 		message = strings.TrimSuffix(job.NotResized+"; "+message, "; ")
 	}

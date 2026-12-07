@@ -67,6 +67,9 @@ type Job struct {
 	// NotResized, when set, says why the job skips the resize the user
 	// asked for: the video was not bigger than the chosen size.
 	NotResized string
+	// NewContainer, when set, says why the output does not keep the
+	// source's extension.
+	NewContainer string
 	// Pauser, which may be nil, can freeze the encode while it runs.
 	Pauser *ffmpeg.Pauser
 }
@@ -136,15 +139,18 @@ func (j Job) CopiesVideo() bool {
 // ErrOutputExists is returned when the output of a job is already there.
 var ErrOutputExists = errors.New("already exists")
 
-// newOutput names the output after the input, refusing to overwrite an
-// existing file.
-func newOutput(input, tag, suffix string) (string, error) {
-	output := OutputPath(input, tag, suffix)
+// newOutput names the output after the input, with the extension that can
+// hold info's tracks, refusing to overwrite an existing file. why, when set,
+// says why the extension is not the input's.
+func newOutput(input string, info ffmpeg.Info, tag, suffix string) (output, why string, err error) {
+	ext, why := outputExt(input, info.Subtitles)
+	output = OutputPath(input, tag, suffix)
+	output = strings.TrimSuffix(output, filepath.Ext(output)) + ext
 	// Checked here because ffmpeg -n exits successfully without writing.
 	if _, err := os.Stat(output); err == nil {
-		return "", fmt.Errorf("%s %w", output, ErrOutputExists)
+		return "", "", fmt.Errorf("%s %w", output, ErrOutputExists)
 	}
-	return output, nil
+	return output, why, nil
 }
 
 // OutputPath names the result after the input:
@@ -164,7 +170,8 @@ func (j Job) Args() []string {
 	args = append(args, j.audioArgs()...)
 	args = append(args, "-map", "0:s?")
 	args = append(args, j.videoArgs()...)
-	// The output keeps the source's container, so its subtitles fit as they are.
+	// The output's container can hold the source's subtitles as they are:
+	// it is Matroska when the source's could not (see outputExt).
 	args = append(args, "-c:a", "copy", "-c:s", "copy")
 
 	if j.Encoder == "libx265" || j.Encoder == "hevc_nvenc" {

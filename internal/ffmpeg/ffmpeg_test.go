@@ -71,7 +71,8 @@ func TestParseProbe(t *testing.T) {
 		{"codec_type": "audio", "codec_name": "dts", "profile": "DTS-HD MA", "channels": 6,
 		 "tags": {"BPS-eng": "3400000", "language": "eng"}},
 		{"codec_type": "audio", "codec_name": "aac", "channels": 2, "bit_rate": "128000", "tags": {"language": "fre"}},
-		{"codec_type": "subtitle", "codec_name": "subrip", "tags": {"BPS": "100"}},
+		{"codec_type": "subtitle", "codec_name": "subrip", "tags": {"BPS": "100", "language": "fre"}},
+		{"codec_type": "subtitle", "codec_name": "hdmv_pgs_subtitle", "tags": {"BPS": "30000", "language": "eng"}},
 		{"codec_type": "attachment", "codec_name": "ttf"}
 	], "format": {"duration": "7200.5", "bit_rate": "42000000"}}`)
 	info, err := parseProbe(out, "film.mkv")
@@ -85,7 +86,11 @@ func TestParseProbe(t *testing.T) {
 			{Index: 0, Codec: "dts", Profile: "DTS-HD MA", Language: "eng", Channels: 6, BitRate: 3400000},
 			{Index: 1, Codec: "aac", Language: "fre", Channels: 2, BitRate: 128000},
 		},
-		SubtitleBitRate: 100,
+		Subtitles: []Subtitle{
+			{Index: 0, Codec: "subrip", Language: "fre"},
+			{Index: 1, Codec: "hdmv_pgs_subtitle", Language: "eng"},
+		},
+		SubtitleBitRate: 30100,
 	}
 	if !reflect.DeepEqual(info, want) {
 		t.Errorf("parseProbe =\n%+v, want\n%+v", info, want)

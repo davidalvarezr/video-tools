@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/davidalvarezr/video-tools/internal/ffmpeg"
 )
@@ -44,7 +46,7 @@ func PrepareCompressGPU(ctx context.Context, input string, opts Options) (Job, e
 	if opts.Height != 0 {
 		tag = sizeTag(opts) + "_" + tag
 	}
-	output, err := newOutput(input, tag, opts.Suffix)
+	output, newContainer, err := newOutput(input, info, tag, opts.Suffix)
 	if err != nil {
 		return Job{}, err
 	}
@@ -63,7 +65,8 @@ func PrepareCompressGPU(ctx context.Context, input string, opts Options) (Job, e
 		Encoder:  "hevc_nvenc",
 		Quality:  quality,
 
-		NotResized: notResized,
+		NotResized:   notResized,
+		NewContainer: newContainer,
 	}, nil
 }
 
@@ -91,8 +94,26 @@ func (j Job) ReplaceSource() (replaced bool, err error) {
 	if out >= src {
 		return false, os.Remove(j.Output)
 	}
-	// Same folder and extension, so the rename is atomic.
-	return true, os.Rename(j.Output, j.Input)
+	target := j.ReplacedPath()
+	if target == j.Input {
+		// Same folder and extension, so the rename is atomic.
+		return true, os.Rename(j.Output, j.Input)
+	}
+	// A new extension: the output takes the source's name, then the source
+	// is removed. Another video already named so is never overwritten.
+	if _, err := os.Stat(target); err == nil {
+		return false, fmt.Errorf("can't replace the original, kept it and %s: %s %w", j.Output, target, ErrOutputExists)
+	}
+	if err := os.Rename(j.Output, target); err != nil {
+		return false, err
+	}
+	return true, os.Remove(j.Input)
+}
+
+// ReplacedPath is where the output ends up when it replaces the source: the
+// source's name, with the output's extension.
+func (j Job) ReplacedPath() string {
+	return strings.TrimSuffix(j.Input, filepath.Ext(j.Input)) + filepath.Ext(j.Output)
 }
 
 // SmallerCQ suggests a --cq that should give a smaller file than the job's

@@ -122,7 +122,7 @@ func PrepareDownscale(ctx context.Context, input string, opts Options) (Job, err
 	if why := notSmaller(info, opts); why != "" {
 		return Job{}, fmt.Errorf("%s: the new size must be smaller", why)
 	}
-	output, err := newOutput(input, sizeTag(opts), opts.Suffix)
+	output, newContainer, err := newOutput(input, info, sizeTag(opts), opts.Suffix)
 	if err != nil {
 		return Job{}, err
 	}
@@ -146,5 +146,7 @@ func PrepareDownscale(ctx context.Context, input string, opts Options) (Job, err
 		Source:   info,
 		Encoder:  enc.name,
 		Quality:  quality,
+
+		NewContainer: newContainer,
 	}, nil
 }

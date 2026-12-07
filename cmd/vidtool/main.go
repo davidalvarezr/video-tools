@@ -60,6 +60,9 @@ func run() error {
 	if s := job.AudioSummary(); s != "" {
 		fmt.Println(s)
 	}
+	if job.NewContainer != "" {
+		fmt.Println(job.NewContainer)
+	}
 	if job.Compresses() {
 		fmt.Printf("%s: %s -> hevc on the GPU (%s)\n", job.Input, job.Source.Codec, job.Encoder)
 		if job.NotResized != "" {

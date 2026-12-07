@@ -62,7 +62,8 @@ type HistoryEntry struct {
 	SourceSize int64 `json:"sourceSize"`
 	OutputSize int64 `json:"outputSize"`
 	// The fingerprints recognise the files after a rename. An output that
-	// replaced its source has the source's path but not its fingerprint.
+	// replaced its source has the source's name (with its own extension, see
+	// pipeline.Job.ReplacedPath) but not its fingerprint.
 	SourceFingerprint string `json:"sourceFingerprint"`
 	OutputFingerprint string `json:"outputFingerprint,omitempty"`
 	// AudioOnly is set when only audio tracks were removed: the video is

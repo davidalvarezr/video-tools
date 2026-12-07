@@ -19,6 +19,7 @@ A command-line tool (`vidtool`) and a local web app (`vidtool-web`) that downsca
 - Shows the progress as a percentage.
 - Keeps HDR10 and HLG videos HDR: 10-bit, with their color tags and mastering metadata.
 - Copies audio and subtitle tracks without re-encoding them.
+  - Keeps the source's extension. An MP4 holding subtitles that ffmpeg can't write in MP4, such as Blu-ray (PGS) subtitles, comes out as an MKV instead, so no track is lost.
   - Optionally keeps only the French and English DTS audio (`--audio fr-en-dts`), reducing DTS-HD to its DTS core, or the main languages, which add Japanese for anime (`--audio main`).
   - Or only removes those audio tracks, copying the video as it is: for videos already compressed.
 - Never overwrites an existing file.
@@ -245,7 +246,7 @@ go run ./cmd/vidtool-web --dir ~/Videos     # then open http://127.0.0.1:8080
 - **Audio:** in Settings → Output, **Main languages** works as `--audio main`, and **French and English only** as `--audio fr-en-dts`. It also applies to the videos queued from 💡 Worth compressing, whose size estimate still counts every audio track.
 - **Settings:** downscale, compress on the GPU, both, or **only remove audio tracks** (French and English DTS, video copied), with the same height and `--cq` rules as the CLI. The height list also offers **1080p, fit in 1920×1080**: the video shrinks until it fits, so a 3840×1600 film becomes 1920×800 instead of 2592×1080. With the GPU compression, a video already inside the chosen size is only compressed, and the queue says it wasn't resized.
   - **Suffix:** off by default. Tick "Add a suffix" to set one.
-  - **Replace the original:** the new file takes the original's place, but only if it's smaller. Otherwise it's deleted and the original is kept (⚠ in the queue). While this is ticked, the suffix is disabled.
+  - **Replace the original:** the new file takes the original's place, but only if it's smaller. Otherwise it's deleted and the original is kept (⚠ in the queue). An MKV made from an MP4 takes the original's name with `.mkv`, and the MP4 is removed; an existing video with that name is never overwritten. While this is ticked, the suffix is disabled.
 - **Queue:** the videos run one after the other. The current one shows its percentage, and each finished one gets ✓ (done), ⚠ (original kept), ✗ (failed, with the reason) or ⏹ (stopped).
   - **⏸ Pause** freezes the current video right where it is (ffmpeg is suspended), and no other video starts. **▶ Play** resumes from the same frame.
   - **⏹ Stop** cancels the current video and every waiting one. The partial file is deleted and the originals are untouched. Videos you add afterwards start normally.
