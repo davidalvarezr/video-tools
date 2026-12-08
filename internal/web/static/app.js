@@ -500,10 +500,20 @@ function renderWorth() {
   $("worth-all").checked = candidates.length > 0 && worthSelected.size === candidates.length;
   $("worth-add").disabled = worthSelected.size === 0;
   $("worth-select").disabled = worthSelected.size === 0;
-  $("worth-add").textContent = (worthSelected.size > 1
-    ? `Add ${worthSelected.size} videos to the queue with suggested settings`
-    : "Add to the queue with suggested settings") +
-    ($("worth-replace").checked ? ", replacing the originals" : ", keeping the originals");
+  $("worth-add").textContent = worthAddLabel();
+}
+
+// worthAddLabel names the ticked videos and the space they save: freed when
+// they replace their originals, otherwise only how much smaller the new files
+// are, since the originals stay.
+function worthAddLabel() {
+  const replace = $("worth-replace").checked;
+  const output = replace ? ", replacing the originals" : ", keeping the originals";
+  const n = worthSelected.size;
+  if (n === 0) return "Add to the queue with suggested settings" + output;
+  const saving = [...worthSelected.values()].reduce((sum, c) => sum + c.saving, 0);
+  const saved = replace ? `frees ~${size(saving)}` : `~${size(saving)} smaller`;
+  return `Add ${n} video${n === 1 ? "" : "s"} (${saved}) to the queue with suggested settings${output}`;
 }
 
 // ---- Queue ----

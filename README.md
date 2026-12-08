@@ -280,7 +280,7 @@ Other videos are skipped: below 1080p, or already in HEVC, AV1 or VP9.
 - **Your own settings:** **Select them, to use my Settings** moves the ticked videos to **Selected**, where the Settings panel and its **Add to the queue** button apply, instead of the suggested settings.
 - **Only the big savings:** tick **Only the videos that save at least 30%** to hide the others, for example a 4K HEVC video that's already well compressed, where a small saving isn't worth a re-encode. The status line says how many are hidden. This browser remembers the choice.
 - **Remembered:** results are cached by path, size and modification time. An unchanged video is never analysed twice, so analysing a folder again only looks at new or changed videos, and the lists keep what's already known while it runs. A video leaves the list as soon as it's encoded.
-- **Queuing:** tick videos, or **All**, then **Add to the queue with suggested settings**. Shift-click ticks or unticks every video from the last one clicked. Each video gets its own settings, together with the Output choices (suffix, replace the original).
+- **Queuing:** tick videos, or **All**, then **Add to the queue with suggested settings**: the button shows how many are ticked and the space they free (or, when the originals are kept, how much smaller the new files are). Shift-click ticks or unticks every video from the last one clicked. Each video gets its own settings, together with the Output choices (suffix, replace the original).
 
 #### Finding videos worth removing audio tracks from
 
